@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import numpy as np, pandas as pd, json
 from scipy.stats import mannwhitneyu, spearmanr
@@ -6,7 +7,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 import matplotlib.pyplot as plt
-ROOT=Path('/home/ubuntu/squat_experiments'); OUT=ROOT/'results/observability'; OUT.mkdir(parents=True,exist_ok=True)
+ROOT=Path(os.environ.get('SQUAT_ROOT','squat_experiments')).expanduser()
+if not ROOT.exists():
+    raise SystemExit(f'Experiment artifacts not found at {ROOT}. Set SQUAT_ROOT to the directory that holds reference_latest/ and results/.')
+OUT=ROOT/'results/observability'; OUT.mkdir(parents=True,exist_ok=True)
 pred=pd.read_csv(ROOT/'package/squat_v2_results/outer_predictions.csv')
 # Correct official ID mapping from KneE-PAD article: IDs 1-4 right, 5-8 left.
 muscles=['rectus_femoris','hamstrings','tibialis_anterior','gastrocnemius']
