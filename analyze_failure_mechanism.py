@@ -1,7 +1,11 @@
+import os
 from pathlib import Path
 import pandas as pd, numpy as np, re, json
 from sklearn.metrics import confusion_matrix
-ROOT=Path('/home/ubuntu/squat_experiments'); IN=ROOT/'reference_latest/baseline_B_ensemble_outer_predictions.csv'; OUT=ROOT/'results/failure_mechanism'; OUT.mkdir(parents=True,exist_ok=True)
+ROOT=Path(os.environ.get('SQUAT_ROOT','squat_experiments')).expanduser()
+if not ROOT.exists():
+    raise SystemExit(f'Experiment artifacts not found at {ROOT}. Set SQUAT_ROOT to the directory that holds reference_latest/ and results/.')
+IN=ROOT/'reference_latest/baseline_B_ensemble_outer_predictions.csv'; OUT=ROOT/'results/failure_mechanism'; OUT.mkdir(parents=True,exist_ok=True)
 d=pd.read_csv(IN); d['wrong_true']=(d.raw_label!=0).astype(int); d['p_wrong']=d.p1+d.p2; d['wrong_pred']=(d.p_wrong>=d.p0).astype(int); d['binary_correct']=(d.wrong_true==d.wrong_pred); d['subject']=d.trial_id.str.extract(r'Subject_(\d+)')[0].astype(int); d['trial_key']=d.trial_id.str.replace(r'^.*/(Subject_\d+/.*)$',r'\1',regex=True)
 # aggregate trial probabilities/prediction
 tr=d.groupby(['fold','trial_key','subject'],as_index=False).agg(raw_label=('raw_label','first'),p0=('p0','mean'),p1=('p1','mean'),p2=('p2','mean'),n_windows=('raw_label','size')); tr['true_wrong']=(tr.raw_label!=0).astype(int); tr['p_wrong']=tr.p1+tr.p2; tr['pred_wrong']=(tr.p_wrong>=tr.p0).astype(int); tr['correct']=(tr.true_wrong==tr.pred_wrong); tr['error_direction']=np.select([(tr.true_wrong==0)&(tr.pred_wrong==1),(tr.true_wrong==1)&(tr.pred_wrong==0)],['Correct_to_Wrong','Wrong_to_Correct'],'Correct')
